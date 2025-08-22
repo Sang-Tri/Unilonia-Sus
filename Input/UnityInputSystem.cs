@@ -110,7 +110,7 @@ namespace Unilonia.Input
                     });
                 }
             }
-
+            /*
             if (Keyboard.current != null)
             {
                 foreach (var key in Keyboard.current.allKeys)
@@ -141,7 +141,7 @@ namespace Unilonia.Input
                     }
                 }
 
-            }
+            }*/
         }
 
         private void CharEvent(char character)
