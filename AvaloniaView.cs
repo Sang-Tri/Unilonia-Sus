@@ -26,6 +26,9 @@ namespace Unilonia
         [InspectorName("Draw FPS")]
         public bool drawFps;
 
+        // Get the embedded control instance
+        public Control ViewInstance => topLevel.Content;
+
         private TopLevelImpl topLevel;
         private Vector2Int screenSize;
         private Texture texture;
