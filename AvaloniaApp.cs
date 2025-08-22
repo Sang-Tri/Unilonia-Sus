@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Diagnostics;
 using System.Reflection;
 using System.Threading;
 using Avalonia;
@@ -14,13 +15,15 @@ using Application = Avalonia.Application;
 
 namespace Unilonia
 {
-    [InitializeOnLoad]
+#if UNITY_EDITOR
+[InitializeOnLoad]
+#endif
     public static class AvaloniaApp
     {
-#if UNITY_EDITOR
         static AvaloniaApp()
         {
-            var settings = UniloniaSettings.Load();
+            // Editor-only initialization (when scripts reload in the editor)
+#if UNITY_EDITOR
             EditorApplication.playModeStateChanged += VerifySettings;
             EditorApplication.playModeStateChanged += (state) =>
             {
@@ -29,28 +32,50 @@ namespace Unilonia
                     Stop();
                 }
             };
-            UnityEngine.Application.quitting += Stop;
-            if (settings.applicationType.Type != null)
-                Start();
+#endif
+//            InitRuntime();
         }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void InitRuntime()
+        {
+            // Runtime initialization (when the game starts in build or play mode)
+            UnityEngine.Debug.Log("Loading settings for Unilonia");
+            var settings = UniloniaSettings.Load();
+
+            UnityEngine.Debug.Log("Settings loaded for Unilonia, starting the app");
+            UnityEngine.Application.quitting += Stop;
+            if (settings != null)
+            {
+                if (settings.applicationType.Type != null)
+                    Start();
+            }
+            else
+            {
+                UnityEngine.Debug.LogError("Settings object not loaded");
+            }
+        }
+
+#if UNITY_EDITOR
         private static void VerifySettings(PlayModeStateChange state)
         {
             if (state == PlayModeStateChange.ExitingEditMode)
                 UniloniaSettings.Load();
         }
 #endif
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
         static void SelfStart()
         {
             Start();
         }
-
         private static readonly object _lock = new object();
         private static Thread avaloniaThread;
         private static EventWaitHandle init;
 
         public static void Start()
         {
+            UnityEngine.Debug.Log("In Unilonia App start");
             if (UnityEngine.Application.isPlaying && UnityEngine.Object.FindObjectOfType<UnityDispatcher>() == null)
             {
                 var gameObject = new GameObject("AvaloniaThreading");
@@ -68,6 +93,8 @@ namespace Unilonia
                     avaloniaThread = new Thread(AvaloniaThread);
                     avaloniaThread.Name = "Avalonia Thread";
                     avaloniaThread.Start(settings.applicationType.Type);
+
+                    UnityEngine.Debug.Log("Starting a thread");
                     if (UnityEngine.Application.isPlaying)
                         init.WaitOne();
                     init.Dispose();
@@ -79,6 +106,7 @@ namespace Unilonia
         public static void Stop() => Stop(0);
         public static void Stop(int exitCode = 0)
         {
+            UnityEngine.Debug.Log("Stopping the Avalonia app");
             if (Application.Current != null)
             {
                 var lifetime = Application.Current.ApplicationLifetime as IControlledApplicationLifetime;
@@ -103,8 +131,12 @@ namespace Unilonia
             var lifetime = new UnityLifetime();
             builder.SetupWithLifetime(lifetime);
 
+            UnityEngine.Debug.Log("Created lifetime");
+
             if (init != null)
                 init.Set();
+
+            UnityEngine.Debug.Log("Running the instance");
 
             lifetime.Start(Array.Empty<string>());
             builder.Instance.Run(lifetime.Token);
@@ -127,6 +159,7 @@ namespace Unilonia
 
             public void Shutdown(int exitCode)
             {
+                UnityEngine.Debug.Log("Shutting down lifetime object");
                 ExitCode = exitCode;
                 var e = new ControlledApplicationLifetimeExitEventArgs(exitCode);
                 Exit?.Invoke(this, e);
@@ -134,8 +167,25 @@ namespace Unilonia
 #if UNITY_EDITOR
                 EditorApplication.ExitPlaymode();
 #else
+                UnityEngine.Debug.Log("Canceling builder instance token");
                 _cts.Cancel();
-                UnityEngine.Application.Quit(exitCode);                
+                // Wait for Avalonia thread to exit
+                if (AvaloniaApp.avaloniaThread != null && AvaloniaApp.avaloniaThread.IsAlive)
+                {
+                    try
+                    {
+                        UnityEngine.Debug.Log("Waiting for avalonia thread to exit");
+                        if (!AvaloniaApp.avaloniaThread.Join(5000))
+                            UnityEngine.Debug.LogWarning("Avalonia thread did not exit in time.");
+                    }
+                    catch (Exception ex)
+                    {
+                        UnityEngine.Debug.LogWarning($"Avalonia thread join failed: {ex}");
+                    }
+                }
+                // No need to shutdown Unity explicitly, just let Unity handle it
+                //UnityEngine.Debug.Log("Closing Unity player");
+                //UnityEngine.Application.Quit(exitCode);                
 #endif
             }
         }

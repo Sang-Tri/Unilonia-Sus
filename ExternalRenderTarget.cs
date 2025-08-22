@@ -63,9 +63,12 @@ namespace Unilonia
 
         public void DestroyRenderTarget()
         {
+            UnityEngine.Debug.Log("ExternalRenderTarget::DestroyRenderRenderTarget() called");
             if (hasRendererTarget)
             {
+                UnityEngine.Debug.Log("ExternalRenderTarget::DestroyRenderRenderTarget() >> waiting to get access to mutex");
                 mutex.WaitOne();
+                UnityEngine.Debug.Log("ExternalRenderTarget::DestroyRenderRenderTarget() >> mutex obtained, destroying texture objects");
                 UnityEngine.Object.DestroyImmediate(unityVisibleTexture);
                 UnityEngine.Object.DestroyImmediate(Texture);
                 renderedTexture?.Dispose();
@@ -74,6 +77,7 @@ namespace Unilonia
                 bitmap?.Dispose();
                 hasRendererTarget = false;
                 mutex.ReleaseMutex();
+                UnityEngine.Debug.Log("ExternalRenderTarget::DestroyRenderRenderTarget() >> finish destroying texture objects, mutex released");
             }
         }
 
@@ -81,12 +85,20 @@ namespace Unilonia
         {
             if (!hasRendererTarget)
             {
-                UnityDispatcher.UnityThread.InvokeAsync(() =>
+                // check if the Unity dispatcher is gone before attempting to use it
+                if (UnityDispatcher.UnityThread == null)
                 {
-                    mutex.WaitOne();
-                    renderTarget = Create();
-                    mutex.ReleaseMutex();
-                }).Wait();
+                    UnityEngine.Debug.Log("unity dispatcher thread gone when trying to create render target");
+                }
+                else
+                {
+                    UnityDispatcher.UnityThread.InvokeAsync(() =>
+                    {
+                        mutex.WaitOne();
+                        renderTarget = Create();
+                        mutex.ReleaseMutex();
+                    }).Wait();
+                }
             }
             return renderTarget;
         }
@@ -154,6 +166,7 @@ namespace Unilonia
 
         public void Dispose()
         {
+            UnityEngine.Debug.Log("ExternalRenderTarget::Dispose() called");
             DestroyRenderTarget();
         }
     }

@@ -3,13 +3,19 @@ using UnityEditor;
 using UnityEngine;
 using AvaloniaApplication = Avalonia.Application;
 using Unilonia.Selectors;
+
+#if UNITY_EDITOR
 using UnityEditor.Compilation;
+#endif
 
 namespace Unilonia.Settings
 {
     public class UniloniaSettings : ScriptableObject
     {
-        public const string SettingsPath = "Assets/Unilonia.Settings.asset";
+        private const string SettingsResourceName = "Unilonia.Settings";
+        private const string SettingsFileName = SettingsResourceName + ".asset";
+        private const string SettingsFolder = "Assets/Resources";
+        private static string SettingsPath => $"{SettingsFolder}/{SettingsFileName}";
 
         [InspectorName("Application Type")]
         [CustomInherits(typeof(AvaloniaApplication))]
@@ -21,16 +27,27 @@ namespace Unilonia.Settings
         public static UniloniaSettings Load()
         {
 #if UNITY_EDITOR
+            // Make sure the Resources folder exists
+            if (!AssetDatabase.IsValidFolder(SettingsFolder))
+            {
+                AssetDatabase.CreateFolder("Assets", "Resources");
+            }
+
+            // Try to load from the path
             var settings = AssetDatabase.LoadAssetAtPath<UniloniaSettings>(SettingsPath);
+
             if (settings == null)
             {
-                settings = CreateInstance<UniloniaSettings>();
+                settings = ScriptableObject.CreateInstance<UniloniaSettings>();
                 AssetDatabase.CreateAsset(settings, SettingsPath);
                 AssetDatabase.SaveAssets();
             }
             return settings;
+
 #else
-            return Resources.Load<UniloniaSettings>(SettingsPath);
+            // in player mode, using Load() will always load from the Resources folder, so we don't need
+            // the path, just the asset file name
+            return Resources.Load<UniloniaSettings>(SettingsResourceName);
 #endif
         }
 

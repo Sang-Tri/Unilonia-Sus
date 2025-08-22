@@ -86,6 +86,7 @@ namespace Unilonia
 
         private void OnDestroy()
         {
+            UnityEngine.Debug.Log("AvaloniaView::OnDestroy() called");
             topLevel.Close();
             topLevel.Dispose();
         }
