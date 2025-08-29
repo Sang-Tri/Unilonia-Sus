@@ -1,4 +1,3 @@
-﻿#if ENABLE_INPUT_SYSTEM
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Input;
@@ -289,4 +288,3 @@ namespace Unilonia.Input
         }
     }
 }
-#endif

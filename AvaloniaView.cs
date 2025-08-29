@@ -58,13 +58,11 @@ namespace Unilonia
                 topLevel.Content = (Control)Activator.CreateInstance(viewType.Type, new object[0]);
             }).Wait();
 
-#if ENABLE_INPUT_SYSTEM
             if (Application.isPlaying)
             {
                 var input = gameObject.AddComponent<UnityInputSystem>();
                 input.TopLevel = topLevel;
             }
-#endif
         }
 
         private void Update()
