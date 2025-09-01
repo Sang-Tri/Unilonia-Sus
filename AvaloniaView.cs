@@ -26,6 +26,9 @@ namespace Unilonia
         [InspectorName("Draw FPS")]
         public bool drawFps;
 
+        // Get the embedded control instance
+        public Control ViewInstance => topLevel.Content;
+
         private TopLevelImpl topLevel;
         private Vector2Int screenSize;
         private Texture texture;
@@ -55,13 +58,11 @@ namespace Unilonia
                 topLevel.Content = (Control)Activator.CreateInstance(viewType.Type, new object[0]);
             }).Wait();
 
-#if ENABLE_INPUT_SYSTEM
             if (Application.isPlaying)
             {
                 var input = gameObject.AddComponent<UnityInputSystem>();
                 input.TopLevel = topLevel;
             }
-#endif
         }
 
         private void Update()
@@ -86,6 +87,7 @@ namespace Unilonia
 
         private void OnDestroy()
         {
+            UnityEngine.Debug.Log("AvaloniaView::OnDestroy() called");
             topLevel.Close();
             topLevel.Dispose();
         }

@@ -1,4 +1,3 @@
-﻿#if ENABLE_INPUT_SYSTEM
 using System.Collections.Generic;
 using Avalonia;
 using Avalonia.Input;
@@ -20,6 +19,9 @@ namespace Unilonia.Input
         internal TopLevelImpl TopLevel { get; set; }
         private Vector2 oldPosition;
         private IKeyboardDevice keyboard;
+        private bool prevLeftDown = false;
+        private bool prevRightDown = false;
+        private bool prevMiddleDown = false;
 
         public void Awake()
         {
@@ -49,7 +51,11 @@ namespace Unilonia.Input
 
                 }
 
-                if (Mouse.current.leftButton.wasPressedThisFrame)
+                bool leftNow = Mouse.current.leftButton.isPressed;
+                bool rightNow = Mouse.current.rightButton.isPressed;
+                bool middleNow = Mouse.current.middleButton.isPressed;
+
+                if (leftNow && !prevLeftDown)
                 {
                     Dispatcher.UIThread.Post(() =>
                     {
@@ -57,7 +63,7 @@ namespace Unilonia.Input
                             TopLevel.InputRoot, RawPointerEventType.LeftButtonDown, oldPosition.ToAvalonia(), modifiers));
                     }, DispatcherPriority.Input);
                 }
-                if (Mouse.current.leftButton.wasReleasedThisFrame)
+                else if (!leftNow && prevLeftDown)
                 {
                     Dispatcher.UIThread.Post(() =>
                     {
@@ -65,16 +71,16 @@ namespace Unilonia.Input
                             TopLevel.InputRoot, RawPointerEventType.LeftButtonUp, oldPosition.ToAvalonia(), modifiers));
                     }, DispatcherPriority.Input);
                 }
-
-                if (Mouse.current.rightButton.wasPressedThisFrame)
+                prevLeftDown = leftNow;
+                
+                if (rightNow && !prevRightDown)
                 {
                     Dispatcher.UIThread.Post(() =>
                     {
                         TopLevel.Input?.Invoke(new RawPointerEventArgs(TopLevel.MouseDevice, timestamp,
                             TopLevel.InputRoot, RawPointerEventType.RightButtonDown, oldPosition.ToAvalonia(), modifiers));
                     }, DispatcherPriority.Input);
-                }
-                if (Mouse.current.rightButton.wasReleasedThisFrame)
+                }else if (!rightNow && prevRightDown)
                 {
                     Dispatcher.UIThread.Post(() =>
                     {
@@ -82,16 +88,16 @@ namespace Unilonia.Input
                             TopLevel.InputRoot, RawPointerEventType.RightButtonUp, oldPosition.ToAvalonia(), modifiers));
                     }, DispatcherPriority.Input);
                 }
+                prevRightDown = rightNow;
 
-                if (Mouse.current.middleButton.wasPressedThisFrame)
+                if (middleNow && !prevMiddleDown)
                 {
                     Dispatcher.UIThread.Post(() =>
                     {
                         TopLevel.Input?.Invoke(new RawPointerEventArgs(TopLevel.MouseDevice, timestamp,
                             TopLevel.InputRoot, RawPointerEventType.MiddleButtonDown, oldPosition.ToAvalonia(), modifiers));
                     }, DispatcherPriority.Input);
-                }
-                if (Mouse.current.middleButton.wasReleasedThisFrame)
+                }else if ( !middleNow && prevMiddleDown)
                 {
                     Dispatcher.UIThread.Post(() =>
                     {
@@ -99,6 +105,7 @@ namespace Unilonia.Input
                             TopLevel.InputRoot, RawPointerEventType.MiddleButtonUp, oldPosition.ToAvalonia(), modifiers));
                     }, DispatcherPriority.Input);
                 }
+                prevMiddleDown = middleNow;
 
                 if (Mouse.current.scroll.IsActuated())
                 {
@@ -110,7 +117,10 @@ namespace Unilonia.Input
                     });
                 }
             }
+            
+            
 
+            /*
             if (Keyboard.current != null)
             {
                 foreach (var key in Keyboard.current.allKeys)
@@ -141,7 +151,7 @@ namespace Unilonia.Input
                     }
                 }
 
-            }
+            }*/
         }
 
         private void CharEvent(char character)
@@ -289,4 +299,3 @@ namespace Unilonia.Input
         }
     }
 }
-#endif

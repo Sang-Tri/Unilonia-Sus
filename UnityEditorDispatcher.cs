@@ -2,11 +2,15 @@
 using System.Collections.Concurrent;
 using System.Threading.Tasks;
 using Avalonia.Threading;
+#if UNITY_EDITOR
 using UnityEditor;
+#endif
+
 using UnityEngine;
 
 namespace Unilonia
 {
+#if UNITY_EDITOR
     [InitializeOnLoad]
     public class UnityEditorDispatcher : IDispatcher
     {
@@ -106,4 +110,6 @@ namespace Unilonia
             UnityDispatcher.UnityThread = this;
         }
     }
+#endif
+
 }
